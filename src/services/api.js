@@ -600,8 +600,8 @@ export const notificationsAPI = {
   send: (data) => api.post('/web/notifications', data),
   getStats: () => api.get('/web/notifications/stats'),
   getAdminLogs: (params) => api.get('/web/notifications', { params }),
-  getCustomers: () => api.get('/web/customers', { params: { limit: 1000 } }),
-  getEmployees: () => api.get('/web/employees', { params: { limit: 1000 } }),
+  getCustomers: (params = {}) => api.get('/web/customers', { params: { limit: 50, ...params } }),
+  getEmployees: (params = {}) => api.get('/web/employees', { params: { limit: 50, ...params } }),
 };
 
 export const fcmTokensAPI = {

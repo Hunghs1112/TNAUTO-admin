@@ -10,6 +10,7 @@ import {
   normalizeVehicleDateValue,
   normalizeVehicleForm,
   normalizeVehicleResponse,
+  normalizeVehicleTimeValue,
 } from '../../utils/vehicleDocuments';
 import ImagePreview from '../image/ImagePreview';
 import ImageUploader from '../image/ImageUploader';
@@ -42,6 +43,24 @@ function formatDocumentDate(value) {
   }
 
   return normalized;
+}
+
+function formatDocumentTime(value) {
+  const normalized = normalizeVehicleTimeValue(value);
+  if (!normalized) {
+    return '';
+  }
+
+  return normalized.slice(0, 5);
+}
+
+function formatDateTimeText(dateValue, timeValue) {
+  const dateText = formatDocumentDate(dateValue);
+  const timeText = formatDocumentTime(timeValue);
+  if (dateText === 'Chưa cập nhật') {
+    return dateText;
+  }
+  return timeText ? `${dateText} ${timeText}` : dateText;
 }
 
 function VehicleInput({ label, value, onChange, placeholder, type = 'text', className = '' }) {
@@ -330,11 +349,11 @@ function VehicleDetailModal({ isOpen, vehicle, onClose, onRefresh }) {
                   </div>
                   <div className="text-slate-200">
                     <div className="text-xs uppercase tracking-wide text-slate-500 ">Ngày bắt đầu bảo hiểm</div>
-                    <div className="mt-1 font-semibold">{formatDocumentDate(currentVehicle?.insurance_start_date)}</div>
+                    <div className="mt-1 font-semibold">{formatDateTimeText(currentVehicle?.insurance_start_date, currentVehicle?.insurance_register_time)}</div>
                   </div>
                   <div className="text-slate-200">
                     <div className="text-xs uppercase tracking-wide text-slate-500 ">Hết hạn bảo hiểm</div>
-                    <div className="mt-1 font-semibold">{formatDocumentDate(currentVehicle?.insurance_expiry_date)}</div>
+                    <div className="mt-1 font-semibold">{formatDateTimeText(currentVehicle?.insurance_expiry_date, currentVehicle?.insurance_expiry_time)}</div>
                   </div>
                 </div>
               </div>
@@ -396,10 +415,22 @@ function VehicleDetailModal({ isOpen, vehicle, onClose, onRefresh }) {
               onChange={(value) => setFieldValue('insurance_start_date', value)}
             />
             <VehicleInput
+              label="Giờ đăng ký bảo hiểm"
+              type="time"
+              value={(vehicleForm.insurance_register_time || '').slice(0, 5)}
+              onChange={(value) => setFieldValue('insurance_register_time', value)}
+            />
+            <VehicleInput
               label="Ngày hết hạn bảo hiểm"
               type="date"
               value={vehicleForm.insurance_expiry_date}
               onChange={(value) => setFieldValue('insurance_expiry_date', value)}
+            />
+            <VehicleInput
+              label="Giờ hết hạn bảo hiểm"
+              type="time"
+              value={(vehicleForm.insurance_expiry_time || '').slice(0, 5)}
+              onChange={(value) => setFieldValue('insurance_expiry_time', value)}
             />
           </VehicleDocumentSection>
         </div>

@@ -51,6 +51,27 @@ function normalizeListResponse(response) {
   return [];
 }
 
+function extractTotal(response) {
+  const data = response?.data;
+  if (!data) return 0;
+  return Number(
+    data.pagination?.total ?? data.meta?.total ?? data.total ?? data.count ?? 0
+  ) || 0;
+}
+
+function extractRecipients(response) {
+  const payload = response?.data;
+  const list = Array.isArray(payload?.data)
+    ? payload.data
+    : Array.isArray(payload)
+      ? payload
+      : [];
+  const total = Number(
+    payload?.pagination?.total ?? payload?.meta?.total ?? payload?.total ?? list.length
+  ) || 0;
+  return { list, total };
+}
+
 const EMPTY_FILTERS = {
   date_from: '',
   date_to: '',
@@ -63,12 +84,24 @@ const EMPTY_FILTERS = {
   is_read: '',
 };
 
+const RECIPIENT_PAGE_SIZE = 50;
+
 export default function useNotificationManagement({ showSuccess, showError, initialLimit = 50 }) {
   const [loading, setLoading] = useState(true);
   const [items, setItems] = useState([]);
   const [total, setTotal] = useState(0);
   const [customers, setCustomers] = useState([]);
   const [employees, setEmployees] = useState([]);
+  const [customerSearch, setCustomerSearch] = useState('');
+  const [employeeSearch, setEmployeeSearch] = useState('');
+  const [customerPage, setCustomerPage] = useState(1);
+  const [employeePage, setEmployeePage] = useState(1);
+  const [customerTotal, setCustomerTotal] = useState(0);
+  const [employeeTotal, setEmployeeTotal] = useState(0);
+  const [customerLoading, setCustomerLoading] = useState(false);
+  const [employeeLoading, setEmployeeLoading] = useState(false);
+  const [customerHasMore, setCustomerHasMore] = useState(true);
+  const [employeeHasMore, setEmployeeHasMore] = useState(true);
   const [showSendModal, setShowSendModal] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
   const [selectedNotification, setSelectedNotification] = useState(null);
@@ -94,20 +127,48 @@ export default function useNotificationManagement({ showSuccess, showError, init
     return nextMap;
   }, [customers, employees]);
 
-  const loadLookupData = useCallback(async () => {
-    try {
-      const [customersResponse, employeesResponse] = await Promise.all([
-        notificationsAPI.getCustomers(),
-        notificationsAPI.getEmployees(),
-      ]);
+  const fetchRecipients = useCallback(
+    async ({ type, page, search, append }) => {
+      const setLoadingState = type === 'customer' ? setCustomerLoading : setEmployeeLoading;
+      const setListState = type === 'customer' ? setCustomers : setEmployees;
+      const setTotalState = type === 'customer' ? setCustomerTotal : setEmployeeTotal;
+      const setHasMoreState = type === 'customer' ? setCustomerHasMore : setEmployeeHasMore;
+      const apiCall = type === 'customer' ? notificationsAPI.getCustomers : notificationsAPI.getEmployees;
 
-      setCustomers(normalizeListResponse(customersResponse));
-      setEmployees(normalizeListResponse(employeesResponse));
-    } catch {
-      setCustomers([]);
-      setEmployees([]);
-    }
-  }, []);
+      setLoadingState(true);
+      try {
+        const response = await apiCall({
+          page,
+          limit: RECIPIENT_PAGE_SIZE,
+          search: search || undefined,
+        });
+        const { list, total: nextTotal } = extractRecipients(response);
+        setListState((prev) => (append ? [...prev, ...list] : list));
+        setTotalState(nextTotal);
+        setHasMoreState(list.length > 0 && list.length === RECIPIENT_PAGE_SIZE && page * RECIPIENT_PAGE_SIZE < nextTotal);
+      } catch {
+        if (!append) {
+          setListState([]);
+          setTotalState(0);
+        }
+        setHasMoreState(false);
+      } finally {
+        setLoadingState(false);
+      }
+    },
+    []
+  );
+
+  // Load trang đầu khi search thay đổi
+  useEffect(() => {
+    setCustomerPage(1);
+    fetchRecipients({ type: 'customer', page: 1, search: customerSearch, append: false });
+  }, [customerSearch, fetchRecipients]);
+
+  useEffect(() => {
+    setEmployeePage(1);
+    fetchRecipients({ type: 'employee', page: 1, search: employeeSearch, append: false });
+  }, [employeeSearch, fetchRecipients]);
 
   const fetchNotifications = useCallback(async () => {
     setLoading(true);
@@ -117,8 +178,7 @@ export default function useNotificationManagement({ showSuccess, showError, init
 
       const response = await notificationsAPI.getAll(params);
       const nextItems = normalizeListResponse(response);
-      const pagination = response.data?.pagination;
-      const nextTotal = pagination?.total ?? response.data?.count ?? response.data?.total ?? nextItems.length;
+      const nextTotal = extractTotal(response);
 
       setItems(nextItems);
       setTotal(Number(nextTotal) || 0);
@@ -130,10 +190,6 @@ export default function useNotificationManagement({ showSuccess, showError, init
       setLoading(false);
     }
   }, [appliedFilters, currentPage, limit, showError]);
-
-  useEffect(() => {
-    loadLookupData();
-  }, [loadLookupData]);
 
   useEffect(() => {
     fetchNotifications();
@@ -172,12 +228,38 @@ export default function useNotificationManagement({ showSuccess, showError, init
     setCurrentPage(1);
   }, [initialLimit]);
 
+  const loadMoreCustomers = useCallback(() => {
+    if (customerLoading || !customerHasMore) return;
+    const nextPage = customerPage + 1;
+    setCustomerPage(nextPage);
+    fetchRecipients({ type: 'customer', page: nextPage, search: customerSearch, append: true });
+  }, [customerHasMore, customerLoading, customerPage, customerSearch, fetchRecipients]);
+
+  const loadMoreEmployees = useCallback(() => {
+    if (employeeLoading || !employeeHasMore) return;
+    const nextPage = employeePage + 1;
+    setEmployeePage(nextPage);
+    fetchRecipients({ type: 'employee', page: nextPage, search: employeeSearch, append: true });
+  }, [employeeHasMore, employeeLoading, employeePage, employeeSearch, fetchRecipients]);
+
   return {
     loading,
     items,
     total,
     customers,
     employees,
+    customerSearch,
+    setCustomerSearch,
+    employeeSearch,
+    setEmployeeSearch,
+    customerTotal,
+    employeeTotal,
+    customerLoading,
+    employeeLoading,
+    customerHasMore,
+    employeeHasMore,
+    loadMoreCustomers,
+    loadMoreEmployees,
     showSendModal,
     setShowSendModal,
     showFilters,

@@ -38,6 +38,18 @@ export default function NotificationManagement() {
     total,
     customers,
     employees,
+    customerSearch,
+    setCustomerSearch,
+    employeeSearch,
+    setEmployeeSearch,
+    customerTotal,
+    employeeTotal,
+    customerLoading,
+    employeeLoading,
+    customerHasMore,
+    employeeHasMore,
+    loadMoreCustomers,
+    loadMoreEmployees,
     showSendModal,
     setShowSendModal,
     showFilters,
@@ -94,6 +106,11 @@ export default function NotificationManagement() {
         key: 'type',
         label: 'Loại',
         render: (value) => notificationTypeMap[value] || value || '—',
+      },
+      {
+        key: 'target_screen',
+        label: 'Màn hình đích',
+        render: (value) => value || 'Mặc định',
       },
       {
         key: 'status',
@@ -300,6 +317,18 @@ export default function NotificationManagement() {
         isOpen={showSendModal}
         customers={customers}
         employees={employees}
+        customerSearch={customerSearch}
+        setCustomerSearch={setCustomerSearch}
+        employeeSearch={employeeSearch}
+        setEmployeeSearch={setEmployeeSearch}
+        customerTotal={customerTotal}
+        employeeTotal={employeeTotal}
+        customerLoading={customerLoading}
+        employeeLoading={employeeLoading}
+        customerHasMore={customerHasMore}
+        employeeHasMore={employeeHasMore}
+        loadMoreCustomers={loadMoreCustomers}
+        loadMoreEmployees={loadMoreEmployees}
         onClose={() => setShowSendModal(false)}
         onSuccess={() => {
           setShowSendModal(false);

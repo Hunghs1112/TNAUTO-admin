@@ -1,5 +1,6 @@
 // src/config/entityConfigs.jsx
 import { formatDate, formatCurrency, truncateText, formatTimeDuration, formatWarrantyPeriod } from '../utils/format';
+import { normalizeVehicleTimeValue } from '../utils/vehicleDocuments';
 import {
   getServiceOrderAssigneeLabel,
   getServiceOrderStatusLabel,
@@ -389,8 +390,14 @@ export const vehiclesConfig = {
     { key: 'inspection_date', label: 'Ngày đăng kiểm', render: (val) => formatDate(val) },
     { key: 'inspection_expiry_date', label: 'Ngày hết hạn đăng kiểm', render: (val) => formatDate(val) },
     { key: 'insurance_company', label: 'Đơn vị bảo hiểm', render: (val) => val || '-' },
-    { key: 'insurance_start_date', label: 'Ngày bắt đầu bảo hiểm', render: (val) => formatDate(val) },
-    { key: 'insurance_expiry_date', label: 'Ngày hết hạn bảo hiểm', render: (val) => formatDate(val) },
+    { key: 'insurance_start_date', label: 'Ngày bắt đầu bảo hiểm', render: (val, row) => {
+      const time = normalizeVehicleTimeValue(row?.insurance_register_time).slice(0, 5);
+      return time ? `${formatDate(val)} ${time}` : formatDate(val);
+    } },
+    { key: 'insurance_expiry_date', label: 'Ngày hết hạn bảo hiểm', render: (val, row) => {
+      const time = normalizeVehicleTimeValue(row?.insurance_expiry_time).slice(0, 5);
+      return time ? `${formatDate(val)} ${time}` : formatDate(val);
+    } },
     createImageColumn('image_url', 'Hình ảnh', "w-16 h-12 rounded"),
     createDateColumn('created_at', 'Ngày tạo'),
   ],

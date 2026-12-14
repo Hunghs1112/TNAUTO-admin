@@ -98,6 +98,18 @@ export default function NotificationDetailModal({
           </div>
         </div>
 
+        {notification.target_screen ? (
+          <div>
+            <label className="mb-1 block text-sm font-semibold text-slate-200">Màn hình đích</label>
+            <div className="rounded-2xl border border-slate-700 bg-slate-900/60 px-4 py-3 text-sm text-slate-100">
+              <div>{notification.target_screen}</div>
+              <pre className="mt-2 overflow-x-auto whitespace-pre-wrap text-xs text-slate-300">
+                {JSON.stringify(notification.target_params || {}, null, 2)}
+              </pre>
+            </div>
+          </div>
+        ) : null}
+
         {(notification.ref_type || notification.ref_id) ? (
           <div>
             <label className="mb-1 block text-sm font-semibold text-slate-200">Tham chiếu</label>
